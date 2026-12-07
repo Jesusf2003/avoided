@@ -8,3 +8,6 @@ maps/*.json
 maps/*.max
 maps/*.prt
 maps/*.jmx
+
+# Models
+progs/v_srifle.mdl

@@ -46,6 +46,25 @@ float() crandom =
 	return 2*(random() - 0.5);
 };
 
+float(entity attacker, entity target) IsBackstab =
+{
+    local vector direction;
+    local vector target_forward;
+    local float dot;
+
+    makevectors(target.angles);
+    target_forward = v_forward;
+
+    direction = normalize(attacker.origin - target.origin);
+
+    dot = target_forward * direction;
+
+    if (dot < -0.5)
+        return TRUE;
+
+    return FALSE;
+};
+
 /*
 ================
 W_FireAxe
@@ -53,33 +72,48 @@ W_FireAxe
 */
 void() W_FireAxe =
 {
-	local vector source;
-	local vector org;
+    local vector source;
+    local vector org;
+    local float damage;
 
-	makevectors (self.v_angle);
-	source = self.origin + '0 0 16';
-	traceline (source, source + v_forward*64, FALSE, self);
-	if (trace_fraction == 1.0)
-		return;
+    makevectors(self.v_angle);
 
-	org = trace_endpos - v_forward*4;
+    source = self.origin + '0 0 16';
 
-	if (trace_ent.takedamage)
-	{
-		trace_ent.axhitme = 1;
-		SpawnBlood (org, '0 0 0', 20);
-		T_Damage (trace_ent, self, self, 20);
-	}
-	else
-	{	// hit wall
-		sound (self, CHAN_WEAPON, "player/axhit2.wav", 1, ATTN_NORM);
-		WriteByte (MSG_BROADCAST, SVC_TEMPENTITY);
-		WriteByte (MSG_BROADCAST, TE_GUNSHOT);
-		WriteCoord (MSG_BROADCAST, org_x);
-		WriteCoord (MSG_BROADCAST, org_y);
-		WriteCoord (MSG_BROADCAST, org_z);
-	}
+    traceline(source, source + v_forward * 64, FALSE, self);
+
+    if (trace_fraction == 1.0)
+        return;
+
+    org = trace_endpos - v_forward * 4;
+
+    if (trace_ent.takedamage)
+    {
+        trace_ent.axhitme = 1;
+
+        SpawnBlood(org, '0 0 0', 20);
+
+        damage = 20;
+
+        if (IsBackstab(self, trace_ent))
+            damage = 100;
+
+        T_Damage(trace_ent, self, self, damage);
+    }
+    else
+    {
+        // Hit wall
+        sound(self, CHAN_WEAPON, "player/axhit2.wav", 1, ATTN_NORM);
+
+        WriteByte(MSG_BROADCAST, SVC_TEMPENTITY);
+        WriteByte(MSG_BROADCAST, TE_GUNSHOT);
+
+        WriteCoord(MSG_BROADCAST, org_x);
+        WriteCoord(MSG_BROADCAST, org_y);
+        WriteCoord(MSG_BROADCAST, org_z);
+    }
 };
+
 
 
 //============================================================================
@@ -273,6 +307,46 @@ void(float shotcount, vector dir, vector spread) FireBullets =
 	ApplyMultiDamage ();
 };
 
+
+/*
+================
+FireHitscan
+
+Used by conventional hitscan weapons.
+Shoots a single bullet per call.
+================
+*/
+void(float damage, float range, vector dir) FireHitscan =
+{
+    local vector src;
+    local vector end;
+
+    makevectors(self.v_angle);
+
+    // Use forward direction if none was provided
+    if (vlen(dir) == 0)
+        dir = v_forward;
+    else
+        dir = normalize(dir);
+
+    // Bullet origin
+    src = self.origin + v_forward * 10;
+    src_z = self.absmin_z + self.size_z * 0.7;
+
+    // Trace endpoint
+    end = src + dir * range;
+
+    ClearMultiDamage();
+
+    traceline(src, end, FALSE, self);
+
+    if (trace_fraction != 1.0)
+        TraceAttack(damage, dir);
+
+    ApplyMultiDamage();
+};
+
+
 /*
 ================
 W_FireShotgun
@@ -291,6 +365,32 @@ void() W_FireShotgun =
 	FireBullets (6, dir, '0.04 0.04 0');
 };
 
+
+/*
+================
+W_FireRifle
+
+Fires one conventional rifle bullet.
+================
+*/
+void() W_FireRifle =
+{
+    local vector dir;
+
+    if (self.ammo_shells <= 0)
+        return;
+
+    self.ammo_shells = self.ammo_shells - 1;
+    self.currentammo = self.ammo_shells;
+
+    makevectors(self.v_angle);
+
+    dir = v_forward;
+
+    FireHitscan(35, 4096, dir);
+
+    sound(self, CHAN_WEAPON, "weapons/guncock.wav", 1, ATTN_NORM);
+};
 
 /*
 ================
@@ -823,6 +923,13 @@ void() W_SetCurrentAmmo =
 		self.weaponframe = 0;
 		self.items = self.items | IT_ROCKETS;
 	}
+	else if (self.weapon == IT_SRIFLE)
+	{
+		self.currentammo = self.ammo_shells;
+		self.weaponmodel = "progs/v_srifle.mdl";
+		self.weaponframe = 0;
+		self.items = self.items | IT_SHELLS;
+	}
 	else if (self.weapon == IT_LIGHTNING)
 	{
 		self.currentammo = self.ammo_cells;
@@ -846,6 +953,8 @@ float() W_BestWeapon =
 
 	if (self.waterlevel <= 1 && self.ammo_cells >= 1 && (it & IT_LIGHTNING) )
 		return IT_LIGHTNING;
+	else if(self.ammo_shells >= 1 && (it & IT_SRIFLE) )
+		return IT_SRIFLE;
 	else if(self.ammo_nails >= 2 && (it & IT_SUPER_NAILGUN) )
 		return IT_SUPER_NAILGUN;
 	else if(self.ammo_shells >= 2 && (it & IT_SUPER_SHOTGUN) )
@@ -948,6 +1057,12 @@ void() W_Attack =
 		W_FireRocket();
 		self.attack_finished = time + 0.8;
 	}
+	else if (self.weapon == IT_SRIFLE)
+	{
+		player_rocket1();
+		W_FireRifle();
+		self.attack_finished = time + 1;
+	}
 	else if (self.weapon == IT_LIGHTNING)
 	{
 		player_light1();
@@ -1016,6 +1131,12 @@ void() W_ChangeWeapon =
 		if (self.ammo_cells < 1)
 			am = 1;
 	}
+	else if (self.impulse == 13)
+	{
+		fl = IT_SRIFLE;
+		if (self.ammo_shells < 1)
+			am = 1;
+	}
 
 	self.impulse = 0;
 
@@ -1059,12 +1180,13 @@ void() CheatCommand =
 		IT_SUPER_NAILGUN |
 		IT_GRENADE_LAUNCHER |
 		IT_ROCKET_LAUNCHER |
+    IT_SRIFLE |
 		IT_KEY1 | IT_KEY2;
 
 	self.ammo_cells = 200;
 	self.items = self.items | IT_LIGHTNING;
 
-	self.weapon = IT_ROCKET_LAUNCHER;
+	self.weapon = IT_SRIFLE;
 	self.impulse = 0;
 	W_SetCurrentAmmo ();
 };
@@ -1129,6 +1251,12 @@ void() CycleWeaponCommand =
 		}
 		else if (self.weapon == IT_ROCKET_LAUNCHER)
 		{
+			self.weapon = IT_SRIFLE;
+			if (self.ammo_shells < 1)
+				am = 1;
+		}
+		else if (self.weapon == IT_SRIFLE)
+		{
 			self.weapon = IT_LIGHTNING;
 			if (self.ammo_cells < 1)
 				am = 1;
@@ -1161,6 +1289,12 @@ void() CycleWeaponReverseCommand =
 		am = 0;
 
 		if (self.weapon == IT_LIGHTNING)
+		{
+			self.weapon = IT_SRIFLE;
+			if (self.ammo_shells < 1)
+				am = 1;
+		}
+		else if (self.weapon == IT_SRIFLE)
 		{
 			self.weapon = IT_ROCKET_LAUNCHER;
 			if (self.ammo_rockets < 1)
@@ -1245,7 +1379,7 @@ ImpulseCommands
 */
 void() ImpulseCommands =
 {
-	if (self.impulse >= 1 && self.impulse <= 8)
+	if ((self.impulse >= 1 && self.impulse <= 8) || self.impulse == 13)
 		W_ChangeWeapon ();
 
 	if (self.impulse == 9)

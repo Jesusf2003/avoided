@@ -1320,6 +1320,11 @@ void(entity targ, entity attacker) ClientObituary =
 						deathstring2 = "'s rocket\n" ;
 					}
 				}
+				if (rnum == IT_SRIFLE)
+				{
+					deathstring = " was sniped by ";
+					deathstring2 = "\n";
+				}
 				if (rnum == IT_LIGHTNING)
 				{
 					deathstring = " accepts ";

@@ -377,15 +377,17 @@ float(float w) RankForWeapon =
 		return 1;
 	if (w == IT_ROCKET_LAUNCHER)
 		return 2;
-	if (w == IT_SUPER_NAILGUN)
+	if (w == IT_SRIFLE)
 		return 3;
-	if (w == IT_GRENADE_LAUNCHER)
+	if (w == IT_SUPER_NAILGUN)
 		return 4;
-	if (w == IT_SUPER_SHOTGUN)
+	if (w == IT_GRENADE_LAUNCHER)
 		return 5;
-	if (w == IT_NAILGUN)
+	if (w == IT_SUPER_SHOTGUN)
 		return 6;
-	return 7;
+	if (w == IT_NAILGUN)
+		return 7;
+	return 8;
 };
 
 /*
@@ -477,6 +479,14 @@ void() weapon_touch =
 		new = IT_ROCKET_LAUNCHER;
 		other.ammo_rockets = other.ammo_rockets + 5;
 	}
+	else if (self.classname == "weapon_srifle")
+	{
+		if (leave && (other.items & IT_SRIFLE) )
+			return;
+		hadammo = other.ammo_shells;
+		new = IT_SRIFLE;
+		other.ammo_shells = other.ammo_shells + 15;
+	}
 	else if (self.classname == "weapon_grenadelauncher")
 	{
 		if (leave && (other.items & IT_GRENADE_LAUNCHER) )
@@ -561,7 +571,7 @@ void() weapon_supershotgun =
 	self.netname = "Double-barrelled Shotgun";
 	self.touch = weapon_touch;
 	setsize (self, '-16 -16 0', '16 16 56');
-	StartItem ();
+	StartItem();
 };
 
 /*QUAKED weapon_nailgun (0 .5 .8) (-16 -16 0) (16 16 32)
@@ -611,6 +621,19 @@ void() weapon_rocketlauncher =
 	setmodel (self, "progs/g_rock2.mdl");
 	self.weapon = IT_ROCKET_LAUNCHER;
 	self.netname = "Rocket Launcher";
+	self.touch = weapon_touch;
+	setsize (self, '-16 -16 0', '16 16 56');
+	StartItem ();
+};
+
+/*QUAKED weapon_srifle (0 .5 .8) (-16 -16 0) (16 16 32)
+*/
+void() weapon_srifle =
+{
+	precache_model ("progs/g_shotg.mdl");
+	setmodel (self, "progs/g_shotg.mdl");
+	self.weapon = IT_SRIFLE;
+	self.netname = "Sniper Rifle";
 	self.touch = weapon_touch;
 	setsize (self, '-16 -16 0', '16 16 56');
 	StartItem ();
@@ -1399,6 +1422,8 @@ void() DropBackpack =
 		item.netname = "Grenade Launcher";
 	else if (item.items == IT_ROCKET_LAUNCHER)
 		item.netname = "Rocket Launcher";
+	else if (item.items == IT_SRIFLE)
+		item.netname = "Sniper Rifle";
 	else if (item.items == IT_LIGHTNING)
 		item.netname = "Thunderbolt";
 	else

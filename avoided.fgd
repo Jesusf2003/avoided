@@ -48,11 +48,11 @@
 @baseclass base(Appearflags) flags(Angle) size(-16 -16 -24, 16 16 32) offset(0 0 24) 
 	color(0 255 0) = PlayerClass []
 
-@PointClass base(PlayerClass) = info_player_start : "Player 1 start" []
-@PointClass base(PlayerClass) = info_player_deathmatch : "Player deathmatch start" []
-@PointClass base(PlayerClass) = info_player_coop : "Player cooperative start" []
-@PointClass base(PlayerClass) = info_player_start2 : "Player episode return point" []
-@PointClass base(PlayerClass, Targetname) = info_teleport_destination : "Teleport destination" []
+@PointClass base(PlayerClass) studio("progs/player.mdl") = info_player_start : "Player 1 start" []
+@PointClass base(PlayerClass) studio("progs/player.mdl") = info_player_deathmatch : "Player deathmatch start" []
+@PointClass base(PlayerClass) studio("progs/player.mdl") = info_player_coop : "Player cooperative start" []
+@PointClass base(PlayerClass) studio("progs/player.mdl") = info_player_start2 : "Player episode return point" []
+@PointClass base(PlayerClass, Targetname) studio("progs/player.mdl") = info_teleport_destination : "Teleport destination" []
 @PointClass = info_null : "info_null (spotlight target)"
 [
 	targetname(target_source) : "Name" 

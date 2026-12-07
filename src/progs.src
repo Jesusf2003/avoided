@@ -1,6 +1,7 @@
 ../progs.dat
 
 defs.qc
+weapon_defs.qc
 subs.qc
 fight.qc
 ai.qc
